@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopping Cart — LuxeThreads</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Josefin+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="api.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--black:#111;--accent:#c8a96e;--accent2:#a0845a;--text:#555;--text2:#888;--border:#e0e0e0;--header-h:80px}
+html{scroll-behavior:smooth}
+body{font-family:'Montserrat',sans-serif;color:var(--text);background:#fff;overflow-x:hidden}
+a{text-decoration:none;color:inherit}
+img{display:block;object-fit:cover}
+
+.topbar{background:var(--black);color:rgba(255,255,255,0.8);text-align:center;padding:8px;font-size:12px;letter-spacing:1px}
+.topbar b{color:var(--accent)}
+header{background:#fff;height:var(--header-h);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:999;display:flex;align-items:center}
+.header-inner{width:100%;max-width:1400px;margin:0 auto;padding:0 30px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{font-family:'Josefin Sans',sans-serif;font-size:28px;font-weight:700;color:var(--black);letter-spacing:3px;text-transform:uppercase;white-space:nowrap}
+.logo b{color:var(--accent)}
+.nav-menu{display:flex;align-items:center;gap:30px}
+.nav-menu a{font-family:'Josefin Sans',sans-serif;font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--black);transition:color 0.2s;position:relative;padding-bottom:4px}
+.nav-menu a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:2px;background:var(--accent);transition:width 0.3s}
+.nav-menu a:hover::after,.nav-menu a.active::after{width:100%}
+.nav-menu a:hover,.nav-menu a.active{color:var(--accent)}
+.nav-icons{display:flex;align-items:center;gap:20px}
+.nav-icons button{background:none;border:none;cursor:pointer;font-size:18px;color:var(--black);position:relative;transition:color 0.2s;padding:0}
+.nav-icons button:hover{color:var(--accent)}
+.cart-count{position:absolute;top:-8px;right:-8px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.hamburger{display:none;flex-direction:column;justify-content:center;gap:6px;width:30px;height:30px;cursor:pointer;background:none;border:none;padding:0;z-index:1001}
+.hamburger .bar{display:block;width:100%;height:2px;background:var(--black);border-radius:2px;transition:all 0.35s cubic-bezier(0.4,0,0.2,1);transform-origin:center}
+.hamburger.active .bar:nth-child(1){transform:translateY(8px) rotate(45deg)}
+.hamburger.active .bar:nth-child(2){opacity:0;transform:scaleX(0)}
+.hamburger.active .bar:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+.mobile-menu{position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transform:translateY(-100%);transition:transform 0.4s cubic-bezier(0.4,0,0.2,1);visibility:hidden}
+.mobile-menu.open{transform:translateY(0);visibility:visible}
+.mobile-menu a{font-family:'Josefin Sans',sans-serif;font-size:22px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--black);padding:12px 0;transition:color 0.2s;border-bottom:1px solid var(--border);width:200px;text-align:center}
+.mobile-menu a:hover{color:var(--accent)}
+
+.page-banner{background:#f7f7f7;padding:40px 0;text-align:center;border-bottom:1px solid var(--border)}
+.page-banner h1{font-family:'Josefin Sans',sans-serif;font-size:clamp(22px,3.5vw,38px);font-weight:700;color:var(--black);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px}
+.breadcrumb{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--text2)}
+.breadcrumb a{color:var(--text2);transition:color 0.2s}
+.breadcrumb a:hover{color:var(--accent)}
+
+/* CART */
+.cart-wrap{max-width:1400px;margin:0 auto;padding:50px 30px;display:grid;grid-template-columns:1fr 340px;gap:40px;align-items:start}
+
+/* TABLE */
+.cart-head{display:grid;grid-template-columns:3fr 1fr 1fr 1fr 36px;gap:12px;padding-bottom:14px;border-bottom:2px solid var(--black);margin-bottom:4px}
+.cart-head span{font-family:'Josefin Sans',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--black)}
+.cart-item{display:grid;grid-template-columns:3fr 1fr 1fr 1fr 36px;gap:12px;padding:22px 0;border-bottom:1px solid var(--border);align-items:center;transition:all 0.3s}
+.cart-item.removing{opacity:0;transform:translateX(16px)}
+.item-prod{display:flex;align-items:center;gap:14px}
+.item-img{width:80px;height:100px;flex-shrink:0;overflow:hidden;background:#f5f5f5}
+.item-img img{width:100%;height:100%}
+.item-name{font-family:'Josefin Sans',sans-serif;font-size:13px;font-weight:700;color:var(--black);margin-bottom:5px}
+.item-name a:hover{color:var(--accent)}
+.item-meta{font-size:11px;color:var(--text2);line-height:1.7}
+.item-price{font-family:'Josefin Sans',sans-serif;font-size:13px;font-weight:700;color:var(--black)}
+.qty-wrap{display:flex;align-items:center;border:1px solid var(--border);width:fit-content}
+.qty-btn{width:34px;height:36px;background:#fff;border:none;cursor:pointer;font-size:16px;transition:all 0.2s}
+.qty-btn:hover{background:var(--black);color:#fff}
+.qty-inp{width:40px;height:36px;border:none;border-left:1px solid var(--border);border-right:1px solid var(--border);text-align:center;font-size:13px;font-family:'Montserrat',sans-serif;outline:none;font-weight:600}
+.item-total{font-family:'Josefin Sans',sans-serif;font-size:13px;font-weight:700;color:var(--black)}
+.rm-btn{background:none;border:none;cursor:pointer;color:var(--text2);font-size:16px;transition:color 0.2s;padding:2px;line-height:1}
+.rm-btn:hover{color:#e74c3c}
+.cart-footer{display:flex;align-items:center;justify-content:space-between;padding-top:20px;flex-wrap:wrap;gap:12px}
+.continue-btn{font-family:'Josefin Sans',sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:10px 18px;border:1px solid var(--border);background:#fff;cursor:pointer;transition:all 0.2s;text-decoration:none;color:var(--black);display:inline-flex;align-items:center;gap:6px}
+.continue-btn:hover{background:var(--black);color:#fff;border-color:var(--black)}
+
+/* SUMMARY */
+.summary{background:#f7f7f7;border:1px solid var(--border);padding:28px;position:sticky;top:calc(var(--header-h)+20px)}
+.sum-title{font-family:'Josefin Sans',sans-serif;font-size:15px;font-weight:700;color:var(--black);letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.sum-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:12px}
+.sum-label{color:var(--text)}
+.sum-val{font-weight:600;color:var(--black)}
+.sum-val.red{color:#e74c3c}
+hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.sum-total{display:flex;justify-content:space-between;margin-bottom:22px}
+.sum-total span:first-child{font-family:'Josefin Sans',sans-serif;font-size:13px;font-weight:700;color:var(--black);letter-spacing:1px;text-transform:uppercase}
+.sum-total span:last-child{font-family:'Josefin Sans',sans-serif;font-size:18px;font-weight:700;color:var(--black)}
+.checkout-btn{width:100%;padding:15px;background:var(--black);color:#fff;border:none;font-family:'Josefin Sans',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:background 0.25s;margin-bottom:12px}
+.checkout-btn:hover{background:var(--accent)}
+.secure{text-align:center;font-size:11px;color:var(--text2);margin-bottom:14px}
+.pay-row{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.pay{background:#fff;border:1px solid var(--border);padding:4px 9px;font-size:10px;color:var(--text2);font-weight:600}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--black);color:#fff;padding:14px 22px;font-size:13px;font-weight:500;z-index:9999;transform:translateY(100px);opacity:0;transition:all 0.35s;display:flex;align-items:center;gap:10px}
+.toast.show{transform:translateY(0);opacity:1}
+.t-icon{color:var(--accent)}
+
+footer{background:#1a1a1a}
+.footer-bottom{padding:20px 30px;max-width:1400px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.footer-bottom p{font-size:12px;color:rgba(255,255,255,0.3)}
+.f-links{display:flex;gap:20px}
+.f-links a{font-size:12px;color:rgba(255,255,255,0.3);text-decoration:none;transition:color 0.2s}
+.f-links a:hover{color:var(--accent)}
+
+@media(max-width:1024px){.cart-wrap{grid-template-columns:1fr}.summary{position:static}}
+@media(max-width:768px){:root{--header-h:64px}.header-inner{padding:0 20px}.nav-menu{display:none}.hamburger{display:flex}.logo{font-size:22px}.cart-head{display:none}.cart-item{grid-template-columns:1fr;gap:8px;padding:18px 0}.cart-wrap{padding:30px 20px}}
+@media(max-width:480px){.item-prod{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+
+<div class="topbar">Free Shipping on Orders Over <b>$75</b> &nbsp;·&nbsp; Use Code <b>LUXE20</b> for 20% Off</div>
+
+<header>
+  <div class="header-inner">
+    <a href="home.html" class="logo">Luxe<b>Threads</b></a>
+    <nav class="nav-menu">
+      <a href="home.html">Home</a>
+      <a href="shop.html">Shop</a>
+      <a href="product.html">New Arrivals</a>
+      <a href="cart.html" class="active">Cart</a>
+      <a href="#">About</a>
+    </nav>
+    <div class="nav-icons">
+      <button>🔍</button>
+      <button>♡</button>
+      <button onclick="location.href='cart.html'" style="position:relative">🛍<span class="cart-count" id="cartBadge">3</span></button>
+      <button class="hamburger" id="hamburger"><span class="bar"></span><span class="bar"></span><span class="bar"></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="home.html" onclick="closeMenu()">Home</a>
+  <a href="shop.html" onclick="closeMenu()">Shop</a>
+  <a href="product.html" onclick="closeMenu()">New Arrivals</a>
+  <a href="cart.html" onclick="closeMenu()">Cart</a>
+  <a href="#" onclick="closeMenu()">About</a>
+</div>
+
+<div class="page-banner">
+  <h1>Shopping Cart</h1>
+  <div class="breadcrumb"><a href="home.html">Home</a><span>›</span><span>Cart</span></div>
+</div>
+
+<div class="cart-wrap">
+  <div>
+    <div class="cart-head">
+      <span>Product</span><span>Price</span><span>Quantity</span><span>Total</span><span></span>
+    </div>
+
+    <div id="cartItemsContainer">
+      <p style="padding:30px 0;color:var(--text2)">Loading cart…</p>
+    </div>
+
+    <div class="cart-footer">
+      <a href="shop.html" class="continue-btn">← Continue Shopping</a>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="summary">
+    <div class="sum-title">Order Summary</div>
+    <div class="sum-row"><span class="sum-label">Subtotal</span><span class="sum-val" id="subVal">$409.00</span></div>
+    <div class="sum-row"><span class="sum-label">Shipping</span><span class="sum-val" style="color:#27ae60">Free</span></div>
+    <div class="sum-row"><span class="sum-label">Tax (8%)</span><span class="sum-val" id="taxVal">$32.72</span></div>
+    <hr>
+    <div class="sum-total"><span>Total</span><span id="totalVal">$441.72</span></div>
+    <button class="checkout-btn" onclick="showToast('Proceeding to checkout...')">Checkout →</button>
+    <div class="secure">🔒 Secure & Encrypted Checkout</div>
+    <div class="pay-row">
+      <span class="pay">VISA</span>
+      <span class="pay">MC</span>
+      <span class="pay">AMEX</span>
+      <span class="pay">PayPal</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-bottom">
+    <p>© 2026 LuxeThreads. All rights reserved.</p>
+    <div class="f-links"><a href="home.html">Home</a><a href="shop.html">Shop</a><a href="#">Contact</a></div>
+  </div>
+</footer>
+
+<div class="toast" id="toast"><span class="t-icon">✓</span><span id="toastMsg">Done!</span></div>
+
+<script>
+var ham=document.getElementById('hamburger'),mm=document.getElementById('mobileMenu');
+ham.addEventListener('click',function(){ham.classList.toggle('active');mm.classList.toggle('open');document.body.style.overflow=mm.classList.contains('open')?'hidden':'';});
+function closeMenu(){ham.classList.remove('active');mm.classList.remove('open');document.body.style.overflow='';}
+
+function showToast(msg){
+  var t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2800);
+}
+
+// ===== CART (from localStorage, populated via FakeStoreAPI on other pages) =====
+function cartItemHTML(item){
+  var html = '';
+  html += '<div class="cart-item" id="row-' + item.id + '">';
+  html +=   '<div class="item-prod">';
+  html +=     '<div class="item-img"><img src="' + item.image + '" alt=""></div>';
+  html +=     '<div><div class="item-name"><a href="product.html?id=' + item.id + '">' + escapeHtml(truncate(item.title,50)) + '</a></div><div class="item-meta">' + titleCase(item.category || '') + '</div></div>';
+  html +=   '</div>';
+  html +=   '<div class="item-price">' + formatPrice(item.price) + '</div>';
+  html +=   '<div class="qty-wrap">';
+  html +=     '<button class="qty-btn" onclick="chQty(' + item.id + ',-1)">−</button>';
+  html +=     '<input class="qty-inp" type="text" value="' + item.qty + '" id="q-' + item.id + '" readonly>';
+  html +=     '<button class="qty-btn" onclick="chQty(' + item.id + ',1)">+</button>';
+  html +=   '</div>';
+  html +=   '<div class="item-total" id="t-' + item.id + '">' + formatPrice(item.price * item.qty) + '</div>';
+  html +=   '<button class="rm-btn" onclick="rmItem(' + item.id + ')">✕</button>';
+  html += '</div>';
+  return html;
+}
+
+function renderCart(){
+  var cart = getCart();
+  var container = document.getElementById('cartItemsContainer');
+
+  if(cart.length === 0){
+    container.innerHTML = '<div style="padding:50px 0;text-align:center;color:var(--text2)">' +
+      '<p style="margin-bottom:16px">Your cart is empty.</p>' +
+      '<a href="shop.html" class="continue-btn">← Continue Shopping</a>' +
+      '</div>';
+  } else {
+    container.innerHTML = cart.map(cartItemHTML).join('');
+  }
+  calcTotal();
+}
+
+function chQty(id, delta){
+  var cart = getCart();
+  var item = cart.filter(function(i){ return i.id === id; })[0];
+  if(!item) return;
+  var newQty = item.qty + delta;
+  if(newQty < 1){
+    rmItem(id);
+    return;
+  }
+  setCartQty(id, newQty);
+  document.getElementById('q-' + id).value = newQty;
+  document.getElementById('t-' + id).textContent = formatPrice(item.price * newQty);
+  calcTotal();
+}
+
+function rmItem(id){
+  var el = document.getElementById('row-' + id);
+  if(el){
+    el.classList.add('removing');
+    setTimeout(function(){
+      removeFromCart(id);
+      renderCart();
+      showToast('Item removed');
+    }, 300);
+  } else {
+    removeFromCart(id);
+    renderCart();
+  }
+}
+
+function calcTotal(){
+  var sub = cartSubtotal();
+  var tax = sub * 0.08;
+  document.getElementById('subVal').textContent = formatPrice(sub);
+  document.getElementById('taxVal').textContent = formatPrice(tax);
+  document.getElementById('totalVal').textContent = formatPrice(sub + tax);
+  updateCartBadge();
+}
+
+renderCart();
+</script>
+</body>
+</html>
